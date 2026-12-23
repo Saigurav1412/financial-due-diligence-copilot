@@ -19,20 +19,18 @@ class Pipeline:
         self.parser = HTMLParser()
         self.vector_store = VectorStore()
 
-    def prepare_company(
+    def search_companies(
         self,
         company_name
     ):
         """
-        Downloads, parses and indexes a company's
-        latest 10-K filing if it is not already indexed.
+        Returns every company matching the name.
+        Raises ValueError if there are none.
         """
 
         logger.info(
             f"Searching SEC database for '{company_name}'"
         )
-
-        print("\nSearching SEC database...")
 
         results = self.lookup.search(company_name)
 
@@ -45,6 +43,21 @@ class Pipeline:
             raise ValueError(
                 f"No company found matching '{company_name}'."
             )
+
+        return results
+
+    def prepare_company(
+        self,
+        company_name
+    ):
+        """
+        Finds a company by name, asking in the terminal
+        if several match, then prepares its latest 10-K.
+        """
+
+        print("\nSearching SEC database...")
+
+        results = self.search_companies(company_name)
 
         if len(results) == 1:
 
@@ -84,6 +97,17 @@ class Pipeline:
                     print("Please enter a number.")
 
             company = results[choice - 1]
+
+        return self.index_company(company)
+
+    def index_company(
+        self,
+        company
+    ):
+        """
+        Downloads, parses and indexes a company's
+        latest 10-K filing if it is not already indexed.
+        """
 
         company_folder = normalize_company_name(
             company["company"]

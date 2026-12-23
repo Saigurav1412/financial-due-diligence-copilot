@@ -42,10 +42,8 @@ You need Python (tested with 3.13), about 2.5 GB of disk space for dependencies,
    cd financial-due-diligence-copilot
    python3 -m venv venv
    source venv/bin/activate
-   pip install -r requirements.txt google-genai
+   pip install -r requirements.txt
    ```
-
-   `google-genai` is named separately because it is not in `requirements.txt` yet.
 
 2. Create a file named `.env` in the project root with your key. Git ignores this file.
 
@@ -75,7 +73,7 @@ python -m app.main
 
 The first run downloads the embedding model, and each new company takes a little time to index.
 
-**Searching for a company:** use its name, not its ticker. In the web app, enter a name that matches only one company, such as `Apple Inc.` instead of `Apple`. If several match, the app asks you to choose in the terminal and the page waits until you do.
+**Searching for a company:** use its name, not its ticker. If several companies match, the app asks you to choose one.
 
 ## Configuration
 
@@ -115,5 +113,4 @@ Downloaded filings and the index are stored in `data/`, and logs in `logs/`. Git
 - **Figures need checking.** Search can return a segment figure instead of the company total, or a table row without its year or unit heading. Confirm numbers in the original filing.
 - **Only the latest 10-K is used.** Other forms, such as 10-Q and 20-F, and earlier years are not supported.
 - **Indexed companies don't refresh.** To pick up a newer 10-K, delete `data/vectors/` and load the company again. This clears the index for every company.
-- **The Home page buttons don't work.** They point to old page names. Use the sidebar instead.
 - **Test coverage is small.** Only the filing parser has automated tests. Run them with `python -m pytest`.

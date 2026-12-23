@@ -16,6 +16,7 @@ def initialize_session():
 
         # Company Information
         "company": None,
+        "company_matches": [],
 
         # Flags
         "company_loaded": False,
