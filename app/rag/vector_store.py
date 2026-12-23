@@ -1,7 +1,18 @@
 import chromadb
 from app.config import (
-    VECTOR_DB_PATH,
-    COLLECTION_NAME
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    COLLECTION_NAME,
+    EMBEDDING_MODEL,
+    INDEX_STATUS_COLLECTION,
+    INDEX_VERSION,
+    VECTOR_DB_PATH
+)
+
+# Companies indexed with other settings are indexed again
+INDEX_SETTINGS = (
+    f"{INDEX_VERSION}|{EMBEDDING_MODEL}|"
+    f"{CHUNK_SIZE}|{CHUNK_OVERLAP}"
 )
 
 
@@ -16,6 +27,13 @@ class VectorStore:
         self.collection = (
             self.client.get_or_create_collection(
                 name=COLLECTION_NAME
+            )
+        )
+
+        # One entry per fully indexed company
+        self.status = (
+            self.client.get_or_create_collection(
+                name=INDEX_STATUS_COLLECTION
             )
         )
 
@@ -64,22 +82,60 @@ class VectorStore:
 
         return results
 
-    def company_exists(
+    def remove_company(
         self,
         company_name
     ):
         """
-        Returns True if the company
-        already exists in ChromaDB.
+        Removes a company's chunks, including those left
+        by an indexing run that did not finish.
         """
 
-        results = self.collection.get(
+        self.status.delete(ids=[company_name])
+
+        self.collection.delete(
             where={
                 "company": company_name
             }
         )
 
-        return len(results["ids"]) > 0
+    def mark_indexed(
+        self,
+        company_name,
+        total_chunks
+    ):
+        """
+        Records that every chunk was stored.
+        """
+
+        self.status.upsert(
+            ids=[company_name],
+            embeddings=[[0.0]],
+            metadatas=[
+                {
+                    "settings": INDEX_SETTINGS,
+                    "chunks": total_chunks
+                }
+            ]
+        )
+
+    def company_exists(
+        self,
+        company_name
+    ):
+        """
+        Returns True if the company is fully indexed
+        with the current settings.
+        """
+
+        status = self.status.get(
+            ids=[company_name]
+        )
+
+        return (
+            bool(status["ids"])
+            and status["metadatas"][0]["settings"] == INDEX_SETTINGS
+        )
 
     def count(self):
 

@@ -25,10 +25,6 @@ def render_sidebar():
 
         st.markdown("---")
 
-        st.success("Backend Connected")
-
-        st.markdown("---")
-
         st.caption(
             "Built using Streamlit, Gemini, ChromaDB and SEC EDGAR."
         )

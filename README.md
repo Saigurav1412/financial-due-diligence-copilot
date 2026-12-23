@@ -8,7 +8,7 @@ There are two ways to use it: a Streamlit web app and a command-line menu.
 
 ## Features
 
-- **Automatic filing download:** search by company name and the app fetches the latest 10-K.
+- **Automatic filing download:** search by company name or ticker and the app fetches the latest 10-K.
 - **Question answering:** the prompt tells Gemini to use only the retrieved filing text.
 - **Due diligence report:** ten sections, from executive summary to overall assessment. The web app can export it as Markdown or plain text.
 - **Sources:** each answer lists the 10-K sections its context came from.
@@ -73,7 +73,7 @@ python -m app.main
 
 The first run downloads the embedding model, and each new company takes a little time to index.
 
-**Searching for a company:** use its name, not its ticker. If several companies match, the app asks you to choose one.
+**Searching for a company:** enter a name or ticker. If several companies match, the app asks you to choose one.
 
 ## Configuration
 
@@ -83,11 +83,11 @@ Settings are in `app/config.py`:
 | --- | --- | --- |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Model that writes the answers |
 | `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Model used for search |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1000` / `200` | Chunk length and overlap, in characters |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `250` / `40` | Chunk length and overlap, in tokens. The default embedding model reads at most 256. |
 | `TOP_K` | `5` | Chunks retrieved per question |
-| `REPORT_TOP_K` | `20` | Chunks retrieved per report |
+| `REPORT_TOP_K` | `4` | Chunks retrieved for each of the report's topics |
 
-After changing the embedding or chunk settings, delete `data/vectors/` so filings are indexed again.
+After you change the chunk settings, each company is indexed again the next time you load it. If you change the embedding model, delete `data/vectors/` first.
 
 ## Project structure
 
@@ -111,6 +111,7 @@ Downloaded filings and the index are stored in `data/`, and logs in `logs/`. Git
 ## Known limitations
 
 - **Figures need checking.** Search can return a segment figure instead of the company total, or a table row without its year or unit heading. Confirm numbers in the original filing.
+- **Some sources are mislabelled.** Companies such as Chevron print their financial statements after a different 10-K item, so those passages carry that item's name.
 - **Only the latest 10-K is used.** Other forms, such as 10-Q and 20-F, and earlier years are not supported.
 - **Indexed companies don't refresh.** To pick up a newer 10-K, delete `data/vectors/` and load the company again. This clears the index for every company.
-- **Test coverage is small.** Only the filing parser has automated tests. Run them with `python -m pytest`.
+- **Test coverage is partial.** The tests cover parsing, company search and indexing, but not the web pages. Run them with `python -m pytest`.

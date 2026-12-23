@@ -26,7 +26,7 @@ def metric_card(title, value, delta=None):
             border:1px solid #E5E7EB;
             text-align:center;
             box-shadow:0 2px 8px rgba(0,0,0,0.05);
-            height:150px;
+            min-height:150px;
         ">
 
         <div style="
@@ -38,7 +38,8 @@ def metric_card(title, value, delta=None):
         </div>
 
         <div style="
-            font-size:30px;
+            font-size:22px;
+            overflow-wrap:anywhere;
             font-weight:700;
             color:#111827;
             margin-top:18px;

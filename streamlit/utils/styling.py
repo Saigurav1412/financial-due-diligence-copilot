@@ -63,6 +63,10 @@ def load_css():
             transition: 0.25s;
         }
 
+        div.stButton > button p {
+            color: white;
+        }
+
         div.stButton > button:hover {
             background-color: #1d4ed8;
             transform: translateY(-2px);
@@ -204,6 +208,11 @@ def load_css():
         header {
 
             visibility: hidden;
+        }
+
+        /* Reopens the sidebar; it sits inside the header */
+        [data-testid="stExpandSidebarButton"] {
+            visibility: visible;
         }
 
         </style>

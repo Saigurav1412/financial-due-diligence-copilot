@@ -94,7 +94,7 @@ parse and index its latest SEC filing.
 
     company_name = st.text_input(
         "Company Name",
-        placeholder="Example: Apple, Microsoft, NVIDIA...",
+        placeholder="Name or ticker, such as Apple or AAPL",
     )
 
     load = st.button(
