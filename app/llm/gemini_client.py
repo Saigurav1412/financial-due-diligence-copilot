@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from google import genai
+from google.genai import errors, types
 
 from app.config import (
     GEMINI_MODEL,
@@ -48,7 +49,17 @@ class GeminiClient:
             )
 
         self.client = genai.Client(
-            api_key=api_key
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                # Waits about 2, 4 and 8 seconds when Gemini
+                # is overloaded or has a temporary fault
+                retry_options=types.HttpRetryOptions(
+                    attempts=4,
+                    initial_delay=2,
+                    exp_base=2,
+                    http_status_codes=[500, 502, 503, 504]
+                )
+            )
         )
 
         self.retriever = Retriever()
@@ -188,6 +199,15 @@ Do not use outside knowledge.
             )
 
             logger.info("Gemini response received.")
+
+        except errors.ServerError as error:
+
+            logger.exception("Gemini is unavailable.")
+
+            raise RuntimeError(
+                "Gemini is busy or temporarily unavailable. "
+                "Please try again in a few minutes."
+            ) from error
 
         except Exception:
 

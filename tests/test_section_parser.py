@@ -47,3 +47,22 @@ def test_no_text_is_lost():
     )
 
     assert "".join(joined.split()) == "".join(text.split())
+
+
+def test_financial_pages_after_the_last_items():
+    filler = "Some words about the year. " * 500
+    text = (
+        f"Item 1. Business\n{BODY}\n"
+        "Item 14. Principal Accountant Fees\nSee the proxy statement.\n"
+        f"Management’s Discussion and Analysis\n{filler}\n"
+        "Report of Independent Registered Public Accounting Firm | 62\n"
+        "Report of Independent Registered Public Accounting Firm\n"
+        f"{filler}\nManagement’s Discussion and Analysis\n{filler}"
+    )
+
+    assert names(text) == [
+        "Item 1 - Business",
+        "Item 14 - Principal Accountant Fees",
+        "Item 7 - Management Discussion and Analysis",
+        "Item 8 - Financial Statements",
+    ]

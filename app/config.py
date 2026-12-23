@@ -19,7 +19,7 @@ CHUNK_OVERLAP = 40
 
 # Retrieval
 
-TOP_K = 5
+TOP_K = 8
 REPORT_TOP_K = 4  # per report topic
 
 # ChromaDB
@@ -30,7 +30,7 @@ INDEX_STATUS_COLLECTION = "sec_filings_status"
 
 # Increase this when parsing or chunking code changes,
 # so that companies are indexed again.
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 
 # Data Paths
 

@@ -23,7 +23,7 @@ flowchart LR
     C --> D[Split by 10-K item<br/>and chunk]
     D --> E[Embed with<br/>MiniLM-L6-v2]
     E --> F[(ChromaDB)]
-    Q[Question] --> G[Retrieve closest<br/>chunks]
+    Q[Question] --> G[Search by meaning<br/>and keywords]
     F --> G
     G --> H[Gemini 2.5 Flash]
     H --> I[Answer + sources]
@@ -84,7 +84,7 @@ Settings are in `app/config.py`:
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Model that writes the answers |
 | `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Model used for search |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `250` / `40` | Chunk length and overlap, in tokens. The default embedding model reads at most 256. |
-| `TOP_K` | `5` | Chunks retrieved per question |
+| `TOP_K` | `8` | Chunks retrieved per question |
 | `REPORT_TOP_K` | `4` | Chunks retrieved for each of the report's topics |
 
 After you change the chunk settings, each company is indexed again the next time you load it. If you change the embedding model, delete `data/vectors/` first.
@@ -110,8 +110,7 @@ Downloaded filings and the index are stored in `data/`, and logs in `logs/`. Git
 
 ## Known limitations
 
-- **Figures need checking.** Search can return a segment figure instead of the company total, or a table row without its year or unit heading. Confirm numbers in the original filing.
-- **Some sources are mislabelled.** Companies such as Chevron print their financial statements after a different 10-K item, so those passages carry that item's name.
+- **Figures need checking.** Search does not always find the right figure, especially for loosely worded questions, so use standard terms such as "net income" or "total assets". It can also return a segment figure instead of the company total, or a table row without its year or unit heading. Confirm numbers in the original filing.
 - **Only the latest 10-K is used.** Other forms, such as 10-Q and 20-F, and earlier years are not supported.
 - **Indexed companies don't refresh.** To pick up a newer 10-K, delete `data/vectors/` and load the company again. This clears the index for every company.
-- **Test coverage is partial.** The tests cover parsing, company search and indexing, but not the web pages. Run them with `python -m pytest`.
+- **Test coverage is partial.** The tests cover parsing, company lookup, indexing, search and Gemini errors, but not the web pages. Run them with `python -m pytest`.
