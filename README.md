@@ -108,9 +108,16 @@ streamlit/
 
 Downloaded filings and the index are stored in `data/`, and logs in `logs/`. Git ignores both.
 
+## Tests
+
+```bash
+python -m pytest
+```
+
+The tests use stand-ins for the SEC website and Gemini, so they need no API key. GitHub runs them on every pull request. They check that the app works, not how good Gemini's answers are.
+
 ## Known limitations
 
 - **Figures need checking.** Search does not always find the right figure, especially for loosely worded questions, so use standard terms such as "net income" or "total assets". It can also return a segment figure instead of the company total, or a table row without its year or unit heading. Confirm numbers in the original filing.
 - **Only the latest 10-K is used.** Other forms, such as 10-Q and 20-F, and earlier years are not supported.
 - **Indexed companies don't refresh.** To pick up a newer 10-K, delete `data/vectors/` and load the company again. This clears the index for every company.
-- **Test coverage is partial.** The tests cover parsing, company lookup, indexing, search and Gemini errors, but not the web pages. Run them with `python -m pytest`.
