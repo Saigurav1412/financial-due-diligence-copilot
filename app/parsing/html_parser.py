@@ -5,6 +5,19 @@ import re
 
 class HTMLParser:
 
+    BLOCK_TAGS = [
+        "p",
+        "div",
+        "table",
+        "li",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+    ]
+
     def load_html(
         self,
         file_path
@@ -39,31 +52,68 @@ class HTMLParser:
         ):
             tag.decompose()
 
-        # Remove XBRL tags
-        for tag in soup.find_all():
+        # Remove the hidden XBRL metadata block. Every other
+        # inline XBRL tag wraps text the reader can see
+        # (figures, notes), so its contents must be kept.
+        for tag in soup.find_all(["ix:header", "ix:hidden"]):
+            tag.decompose()
 
-            if tag.name:
+        for tag in soup.find_all("br"):
+            tag.replace_with("\n")
 
-                tag_name = tag.name.lower()
+        # Put each table row on one line, so that figures
+        # stay next to their labels.
+        for row in soup.find_all("tr"):
 
-                if (
-                    tag_name.startswith("ix:")
-                    or tag_name.startswith("xbrli:")
-                    or tag_name.startswith("link:")
-                    or tag_name.startswith("dei:")
-                    or tag_name.startswith("us-gaap:")
-                ):
-                    tag.decompose()
+            if row.find("tr"):
+                continue
 
-        text = soup.get_text(separator="\n")
+            row.replace_with(
+                self.format_row(row) + "\n"
+            )
+
+        for tag in soup.find_all(self.BLOCK_TAGS):
+            tag.insert_before("\n\n")
+            tag.insert_after("\n\n")
+
+        lines = [
+            " ".join(line.split())
+            for line in soup.get_text().split("\n")
+        ]
 
         text = re.sub(
             r"\n{3,}",
             "\n\n",
-            text
+            "\n".join(lines)
         )
 
-        text = text.strip()
+        return text.strip()
+
+    def format_row(
+        self,
+        row
+    ):
+        """
+        Joins the cells of a table row,
+        e.g. "Total net sales | $416,161 | 6%".
+        """
+
+        cells = [
+            " ".join(cell.get_text(" ").split())
+            for cell in row.find_all(["td", "th"])
+        ]
+
+        text = " | ".join(
+            cell for cell in cells if cell
+        )
+
+        # Filings put currency signs, percent signs and
+        # brackets in separate cells from the number.
+        text = re.sub(r"([$€£(]) \| (?=[\d(.—–-])", r"\1", text)
+        text = re.sub(r"(?<=[\d—–-]) \| ([%)])", r"\1", text)
+        text = re.sub(r"\) \| %", ")%", text)
+        text = re.sub(r"\( (?=[$€£\d.])", "(", text)
+        text = re.sub(r"(?<=\d) \)", ")", text)
 
         return text
 

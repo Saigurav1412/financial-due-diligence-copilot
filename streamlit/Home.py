@@ -5,14 +5,6 @@ from components.info_card import info_card
 from components.metric_card import metric_card
 from utils.styling import load_css
 
-import components.info_card
-import components.metric_card
-import components.company_card
-
-st.write("Info Card:", components.info_card.__file__)
-st.write("Metric Card:", components.metric_card.__file__)
-st.write("Company Card:", components.company_card.__file__)
-
 
 # ==========================================================
 # PAGE CONFIGURATION
@@ -62,7 +54,7 @@ with hero1:
         type="primary",
         use_container_width=True,
     ):
-        st.switch_page("pages/1_💬_Chat.py")
+        st.switch_page("pages/Chat.py")
 
 with hero2:
 
@@ -70,7 +62,7 @@ with hero2:
         "📄 Generate Due Diligence Report",
         use_container_width=True,
     ):
-        st.switch_page("pages/2_📄_Due_Diligence_Report.py")
+        st.switch_page("pages/Due_Diligence_Report.py")
 
 st.divider()
 
@@ -453,7 +445,7 @@ with action1:
         type="primary",
         use_container_width=True,
     ):
-        st.switch_page("pages/1_💬_Chat.py")
+        st.switch_page("pages/Chat.py")
 
 with action2:
 
@@ -462,7 +454,7 @@ with action2:
         key="quick_report",
         use_container_width=True,
     ):
-        st.switch_page("pages/2_📄_Due_Diligence_Report.py")
+        st.switch_page("pages/Due_Diligence_Report.py")
 
 st.divider()
 

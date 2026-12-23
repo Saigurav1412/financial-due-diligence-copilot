@@ -9,6 +9,37 @@ from utils.session import (
 from app.utils.helpers import normalize_company_name
 
 
+def load_company(backend, company):
+    """
+    Prepares the company's filing and makes it
+    the current company.
+    """
+
+    with st.spinner(
+        "Downloading SEC filing and preparing embeddings..."
+    ):
+
+        try:
+
+            company = backend.load_company(company)
+
+        except Exception as e:
+
+            st.error(f"Error:\n\n{e}")
+
+            return
+
+    company["company_folder"] = normalize_company_name(
+        company["company"]
+    )
+
+    set_company(company)
+
+    st.session_state.company_matches = []
+
+    st.rerun()
+
+
 def company_selector():
     """
     Company selection component.
@@ -82,33 +113,57 @@ parse and index its latest SEC filing.
 
             return
 
-        with st.spinner(
-            "Downloading SEC filing and preparing embeddings..."
-        ):
+        st.session_state.company_matches = []
+
+        with st.spinner("Searching SEC database..."):
 
             try:
 
-                company = backend.load_company(
+                matches = backend.search_companies(
                     company_name.strip()
                 )
-
-                company["company_folder"] = (
-                    normalize_company_name(
-                        company["company"]
-                    )
-                )
-
-                set_company(company)
-
-                st.rerun()
 
             except Exception as e:
 
                 st.error(f"Error:\n\n{e}")
 
                 return
-    
-        # ======================================================
+
+        if len(matches) == 1:
+
+            load_company(backend, matches[0])
+
+            return
+
+        st.session_state.company_matches = matches
+
+    # ======================================================
+    # CHOOSE BETWEEN SEVERAL MATCHES
+    # ======================================================
+
+    matches = st.session_state.company_matches
+
+    if matches:
+
+        selected = st.selectbox(
+            f"{len(matches)} companies match. Choose one:",
+            matches,
+            format_func=lambda match: (
+                f"{match['company']} ({match['ticker']})"
+            ),
+        )
+
+        if st.button(
+            "Load Selected Company",
+            type="primary",
+            use_container_width=True,
+        ):
+
+            load_company(backend, selected)
+
+            return
+
+    # ======================================================
     # CURRENT COMPANY
     # ======================================================
 

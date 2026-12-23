@@ -23,9 +23,21 @@ class BackendService:
 
         self.client = GeminiClient()
 
-    def load_company(
+    def search_companies(
         self,
         company_name
+    ):
+        """
+        Returns every company matching the name.
+        """
+
+        return self.pipeline.search_companies(
+            company_name
+        )
+
+    def load_company(
+        self,
+        company
     ):
         """
         Downloads, parses and indexes
@@ -33,11 +45,11 @@ class BackendService:
         """
 
         logger.info(
-            f"Loading company: {company_name}"
+            f"Loading company: {company['company']}"
         )
 
-        company = self.pipeline.prepare_company(
-            company_name
+        company = self.pipeline.index_company(
+            company
         )
 
         logger.info(
