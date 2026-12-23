@@ -52,35 +52,23 @@ class VectorStore:
             metadatas=[metadata]
         )
 
-    def search(
+    def get_chunks(
         self,
-        query_embedding,
-        top_k=5,
         company_name=None
     ):
         """
-        Search the vector database.
-        Optionally filter by company.
+        Returns the ids, documents, metadatas and embeddings
+        of one company's chunks, or of all chunks.
         """
 
-        if company_name:
-
-            results = self.collection.query(
-                query_embeddings=[query_embedding],
-                n_results=top_k,
-                where={
-                    "company": company_name
-                }
-            )
-
-        else:
-
-            results = self.collection.query(
-                query_embeddings=[query_embedding],
-                n_results=top_k
-            )
-
-        return results
+        return self.collection.get(
+            where=(
+                {"company": company_name}
+                if company_name
+                else None
+            ),
+            include=["documents", "metadatas", "embeddings"]
+        )
 
     def remove_company(
         self,

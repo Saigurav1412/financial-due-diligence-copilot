@@ -47,6 +47,24 @@ class SectionParser:
     # Contents page entries are shorter than this
     MIN_SECTION_LENGTH = 1000
 
+    # Some companies print their financial pages after the
+    # last items instead of under Items 7 and 8. These lines
+    # show where each part begins.
+    FINANCIAL_PAGES = re.compile(
+        r"^(?:"
+        r"(?P<discussion>management[’']s discussion and analysis"
+        r"(?: of financial condition and results of operations)?"
+        r"(?: \| financial table.*)?)"
+        r"|(?P<statements>reports? of independent registered "
+        r"public accounting firm(?: \(.*\))?)"
+        r"|(?P<exhibits>(?:exhibit index|index to exhibits))"
+        r")$",
+        re.IGNORECASE | re.MULTILINE
+    )
+
+    # Items 10 to 16 are short unless they hold those pages
+    MIN_FINANCIAL_PAGES_LENGTH = 20000
+
     FRONT_MATTER = "Cover Page and Contents"
 
     def parse_sections(
@@ -154,7 +172,75 @@ class SectionParser:
                     }
                 )
 
-        return sections
+        return self.label_financial_pages(
+            sections,
+            titles
+        )
+
+    def label_financial_pages(
+        self,
+        sections,
+        titles
+    ):
+        """
+        Gives financial pages printed inside Items 10 to 16
+        the names of the items they belong to.
+        """
+
+        result = []
+
+        for section in sections:
+
+            name = section["section"]
+            text = section["text"]
+
+            if (
+                not re.match(r"Item 1[0-6] ", name)
+                or len(text) < self.MIN_FINANCIAL_PAGES_LENGTH
+            ):
+
+                result.append(section)
+
+                continue
+
+            labels = {
+                "discussion": titles["item 7"],
+                "statements": titles["item 8"],
+                "exhibits": name
+            }
+
+            starts = [(0, name)]
+
+            for match in self.FINANCIAL_PAGES.finditer(text):
+
+                label = labels[match.lastgroup]
+                current = starts[-1][1]
+
+                # The statements refer back to the discussion,
+                # but never return to it
+                if (
+                    label == current
+                    or match.lastgroup == "discussion"
+                    and current == titles["item 8"]
+                ):
+                    continue
+
+                starts.append((match.start(), label))
+
+            ends = [
+                start for start, _ in starts[1:]
+            ] + [len(text)]
+
+            result += [
+                {
+                    "section": label,
+                    "text": text[start:end].strip()
+                }
+                for (start, label), end in zip(starts, ends)
+                if text[start:end].strip()
+            ]
+
+        return result
 
 
 if __name__ == "__main__":

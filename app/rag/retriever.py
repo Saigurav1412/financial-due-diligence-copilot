@@ -1,31 +1,33 @@
-from app.rag.vector_store import VectorStore
+import numpy as np
+
 from app.rag.embedder import Embedder
+from app.rag.keyword_search import expand_query, keyword_scores
+from app.rag.vector_store import VectorStore
+
+
+def ranks(scores):
+    """
+    Position of each item when sorted by score, best first.
+    """
+
+    order = np.argsort(-np.asarray(scores), kind="stable")
+
+    positions = np.empty(len(order))
+    positions[order] = np.arange(len(order))
+
+    return positions
 
 
 class Retriever:
+
+    # Standard constant for reciprocal rank fusion. A higher
+    # value makes the very top positions count for less.
+    FUSION_CONSTANT = 60
 
     def __init__(self):
 
         self.vector_store = VectorStore()
         self.embedder = Embedder()
-
-    def rerank(
-        self,
-        query,
-        documents,
-        metadatas
-    ):
-        """
-        Placeholder for future reranking.
-
-        Later this method can:
-        - Boost Risk Factors
-        - Boost Legal Proceedings
-        - Boost Financial Statements
-        - Add Cross-Encoder reranking
-        """
-
-        return documents, metadatas
 
     def retrieve(
         self,
@@ -36,41 +38,45 @@ class Retriever:
         """
         Retrieves the most relevant chunks
         for a user's question.
+
+        Combines two rankings: similar meaning (embeddings)
+        and shared words (keywords). Tables of figures have
+        little meaning to embed, so keywords help find them.
         """
 
-        query_embedding = self.embedder.get_embedding(
-            query
+        chunks = self.vector_store.get_chunks(
+            company_name
         )
 
-        results = self.vector_store.search(
-            query_embedding=query_embedding,
-            top_k=top_k,
-            company_name=company_name
-        )
+        documents = chunks["documents"]
 
-        if (
-            not results["documents"]
-            or not results["documents"][0]
-        ):
+        if not documents:
 
             return {
                 "documents": [],
                 "metadatas": []
             }
 
-        documents = results["documents"][0]
+        query = expand_query(query)
 
-        metadatas = results["metadatas"][0]
-
-        documents, metadatas = self.rerank(
-            query=query,
-            documents=documents,
-            metadatas=metadatas
+        # Embeddings are normalized, so the dot product
+        # is the cosine similarity
+        meaning = np.asarray(chunks["embeddings"]) @ np.asarray(
+            self.embedder.get_embedding(query)
         )
 
+        keywords = keyword_scores(query, documents)
+
+        combined = (
+            1 / (self.FUSION_CONSTANT + ranks(meaning))
+            + 1 / (self.FUSION_CONSTANT + ranks(keywords))
+        )
+
+        best = np.argsort(-combined, kind="stable")[:top_k]
+
         return {
-            "documents": documents,
-            "metadatas": metadatas
+            "documents": [documents[i] for i in best],
+            "metadatas": [chunks["metadatas"][i] for i in best]
         }
 
 
