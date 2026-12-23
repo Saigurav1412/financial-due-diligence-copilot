@@ -304,11 +304,11 @@ Pay special attention to:
 
     st.success(
         """
-### Compare Across Years
+### Look at Prior-Year Figures
 
-Generate reports for different filing years
-to identify long-term trends and strategic
-changes in the business.
+The latest 10-K also reports earlier years.
+Ask about them in Chat to see how revenue
+and profit have changed.
 """
     )
 

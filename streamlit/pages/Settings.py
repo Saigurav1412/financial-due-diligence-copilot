@@ -215,10 +215,9 @@ with action1:
 
     if st.button(
         "🗑 Clear Chat",
+        on_click=clear_chat,
         use_container_width=True,
     ):
-
-        clear_chat()
 
         st.success("Chat history cleared successfully.")
 
@@ -226,10 +225,9 @@ with action2:
 
     if st.button(
         "🏢 Remove Company",
+        on_click=clear_company,
         use_container_width=True,
     ):
-
-        clear_company()
 
         st.success("Selected company removed.")
 
@@ -237,10 +235,9 @@ with action3:
 
     if st.button(
         "🔄 Reset Session",
+        on_click=reset_session,
         use_container_width=True,
     ):
-
-        reset_session()
 
         st.success("Application session has been reset.")
 

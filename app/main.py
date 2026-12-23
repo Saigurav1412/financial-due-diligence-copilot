@@ -1,3 +1,5 @@
+from functools import partial
+
 from app.llm.gemini_client import GeminiClient
 from app.services.pipeline import Pipeline
 from app.utils.helpers import normalize_company_name
@@ -31,6 +33,12 @@ def main():
             print("\nGoodbye!")
 
             break
+
+        if not company_name:
+
+            print("\nPlease enter a company name.")
+
+            continue
 
         try:
 
@@ -82,11 +90,20 @@ def main():
                     "\nAsk a question: "
                 ).strip()
 
+                if not question:
+
+                    print("\nPlease enter a question.")
+
+                    continue
+
+                title = "ANSWER"
+
                 logger.info(
                     f"Question asked for {company['company']}: {question}"
                 )
 
-                result = client.ask(
+                generate = partial(
+                    client.ask,
                     company_name=company_folder,
                     question=question
                 )
@@ -99,7 +116,10 @@ def main():
 
                 print("\nGenerating report...\n")
 
-                result = client.generate_due_diligence_report(
+                title = "FINANCIAL DUE DILIGENCE REPORT"
+
+                generate = partial(
+                    client.generate_due_diligence_report,
                     company_name=company_folder
                 )
 
@@ -131,9 +151,21 @@ def main():
 
                 continue
 
+            try:
+
+                result = generate()
+
+            except Exception as e:
+
+                logger.exception("Request failed.")
+
+                print(f"\nError: {e}")
+
+                continue
+
             print("\n")
             print("=" * 80)
-            print("FINANCIAL DUE DILIGENCE REPORT")
+            print(title)
             print("=" * 80)
             print()
 

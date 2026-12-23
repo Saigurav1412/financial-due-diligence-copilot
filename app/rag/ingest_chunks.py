@@ -41,6 +41,8 @@ def ingest_chunks(
         f"Found {len(sections)} SEC sections."
     )
 
+    vector_store.remove_company(company_name)
+
     total_chunks = 0
 
     for section in sections:
@@ -80,6 +82,11 @@ def ingest_chunks(
             )
 
             total_chunks += 1
+
+    vector_store.mark_indexed(
+        company_name,
+        total_chunks
+    )
 
     logger.info(
         f"Stored {total_chunks} chunks for {company_name}"

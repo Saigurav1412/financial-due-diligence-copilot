@@ -10,6 +10,7 @@ class SectionParser:
         ("Item 1", "Business"),
         ("Item 1A", "Risk Factors"),
         ("Item 1B", "Unresolved Staff Comments"),
+        ("Item 1C", "Cybersecurity"),
         ("Item 2", "Properties"),
         ("Item 3", "Legal Proceedings"),
         ("Item 4", "Mine Safety Disclosures"),
@@ -21,6 +22,7 @@ class SectionParser:
         ("Item 9", "Changes and Disagreements"),
         ("Item 9A", "Controls and Procedures"),
         ("Item 9B", "Other Information"),
+        ("Item 9C", "Foreign Jurisdictions Disclosure"),
         ("Item 10", "Directors and Executive Officers"),
         ("Item 11", "Executive Compensation"),
         ("Item 12", "Security Ownership"),
@@ -29,6 +31,23 @@ class SectionParser:
         ("Item 15", "Exhibits and Financial Statement Schedules"),
         ("Item 16", "Form 10-K Summary")
     ]
+
+    # A heading starts its own line: "Item 8. Financial
+    # Statements", "Item 8 | Financial Statements" or just
+    # "Item 8". References such as "Item 8 of this Form 10-K"
+    # or 'Item 8, "Financial Statements"' are not headings.
+    HEADING = re.compile(
+        r"^[ \t]*(?:part\s+[ivx]+\W+)?"
+        r"items?\s+(\d+[a-c]?)"
+        r"(?:\s+(?:and|&)\s+\d+[a-c]?)?"
+        r"(?=\s*(?:[.:|—–-]|$)|[ \t]+[A-Z\[(])",
+        re.IGNORECASE | re.MULTILINE
+    )
+
+    # Contents page entries are shorter than this
+    MIN_SECTION_LENGTH = 1000
+
+    FRONT_MATTER = "Cover Page and Contents"
 
     def parse_sections(
         self,
@@ -46,18 +65,28 @@ class SectionParser:
             ]
         """
 
-        sections = []
+        titles = {
+            item.lower(): f"{item} - {title}"
+            for item, title in self.SECTION_PATTERNS
+        }
 
-        pattern = re.compile(
-            r"(Item\s+\d+[A-Z]?)",
-            re.IGNORECASE
-        )
+        headings = []
 
-        matches = list(
-            pattern.finditer(text)
-        )
+        for match in self.HEADING.finditer(text):
 
-        if not matches:
+            name = titles.get(
+                f"item {match.group(1).lower()}"
+            )
+
+            # Skips "Item 601 of Regulation S-K" and
+            # sentences the pattern's IGNORECASE lets in
+            following = text[match.end():].lstrip(" \t")[:1]
+
+            if name and not following.islower():
+
+                headings.append((match.start(), name))
+
+        if not headings:
 
             return [
                 {
@@ -66,36 +95,64 @@ class SectionParser:
                 }
             ]
 
-        for i, match in enumerate(matches):
+        ends = [
+            start for start, _ in headings[1:]
+        ] + [len(text)]
 
-            start = match.start()
+        # The body begins at the first section with real
+        # content. Everything before it is the cover page
+        # and the table of contents. If the first item comes
+        # up again later, this is still the contents page.
+        names = [name for _, name in headings]
 
-            if i == len(matches) - 1:
+        body = next(
+            (
+                i
+                for i, (start, name) in enumerate(headings)
+                if ends[i] - start >= self.MIN_SECTION_LENGTH
+                and (
+                    name == names[0]
+                    or names[0] not in names[i + 1:]
+                )
+            ),
+            0
+        )
 
-                end = len(text)
+        pieces = [
+            (self.FRONT_MATTER, text[:headings[body][0]])
+        ]
+
+        pieces += [
+            (name, text[start:end])
+            for (start, name), end in zip(
+                headings[body:],
+                ends[body:]
+            )
+        ]
+
+        sections = []
+
+        for name, piece in pieces:
+
+            piece = piece.strip()
+
+            if not piece:
+                continue
+
+            # Filings that repeat "Item 1A" at the top of
+            # each page produce the same section many times
+            if sections and sections[-1]["section"] == name:
+
+                sections[-1]["text"] += "\n\n" + piece
 
             else:
 
-                end = matches[i + 1].start()
-
-            section_text = text[start:end].strip()
-
-            section_name = match.group()
-
-            for item, title in self.SECTION_PATTERNS:
-
-                if section_name.lower() == item.lower():
-
-                    section_name = f"{item} - {title}"
-
-                    break
-
-            sections.append(
-                {
-                    "section": section_name,
-                    "text": section_text
-                }
-            )
+                sections.append(
+                    {
+                        "section": name,
+                        "text": piece
+                    }
+                )
 
         return sections
 

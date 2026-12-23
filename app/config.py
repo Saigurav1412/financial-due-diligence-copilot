@@ -10,20 +10,27 @@ EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 GEMINI_MODEL = "gemini-2.5-flash"
 
-# Chunking
+# Chunking (in tokens)
+# The embedding model ignores text beyond 256 tokens,
+# two of which it adds itself.
 
-CHUNK_SIZE = 1000
-CHUNK_OVERLAP = 200
+CHUNK_SIZE = 250
+CHUNK_OVERLAP = 40
 
 # Retrieval
 
 TOP_K = 5
-REPORT_TOP_K = 20
+REPORT_TOP_K = 4  # per report topic
 
 # ChromaDB
 
 VECTOR_DB_PATH = "data/vectors"
 COLLECTION_NAME = "sec_filings"
+INDEX_STATUS_COLLECTION = "sec_filings_status"
+
+# Increase this when parsing or chunking code changes,
+# so that companies are indexed again.
+INDEX_VERSION = 2
 
 # Data Paths
 
