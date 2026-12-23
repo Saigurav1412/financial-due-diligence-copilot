@@ -112,8 +112,8 @@ Downloaded filings and the index are stored in `data/`, and logs in `logs/`. Git
 
 ## Known limitations
 
-- **Most financial figures are missing.** The parser removes inline XBRL tags along with the numbers inside them, so revenue, income and other tagged values never reach the index. Don't rely on the app for figures yet.
+- **Figures need checking.** Search can return a segment figure instead of the company total, or a table row without its year or unit heading. Confirm numbers in the original filing.
 - **Only the latest 10-K is used.** Other forms, such as 10-Q and 20-F, and earlier years are not supported.
 - **Indexed companies don't refresh.** To pick up a newer 10-K, delete `data/vectors/` and load the company again. This clears the index for every company.
 - **The Home page buttons don't work.** They point to old page names. Use the sidebar instead.
-- **There are no automated tests yet.**
+- **Test coverage is small.** Only the filing parser has automated tests. Run them with `python -m pytest`.
